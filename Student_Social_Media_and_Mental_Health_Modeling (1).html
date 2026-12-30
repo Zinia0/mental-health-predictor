@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="haven">
+  <title>Student Social Media &amp; Mental Health Score Predictor</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page & surfaces -- Pastel Sage & Blush-Rose adaptation of Haven */
+      --background: #fbf7f8;               /* warm blush-ivory canvas */
+      --surface-container-low: #ffffff;    /* crisp white cards & input panels */
+      --surface-container: #e6f0e6;        /* pastel sage mist */
+      --surface-container-pink: #fbe9ef;   /* pastel rose-pink mist */
+      --surface-container-high: #f3dce3;   /* rose-tinted hover / active surface */
+      --surface-sage-hover: #d8e7d9;       /* sage-tinted hover surface */
+
+      /* Ink */
+      --on-surface: #222925;               /* deep forest-charcoal */
+      --on-surface-variant: #55605a;       /* muted sage-slate */
+
+      /* Rules & borders */
+      --outline: #c6d2c9;                  /* sage-tinted input & control border */
+      --outline-pink: #e8cad4;             /* rose-tinted control border */
+      --outline-variant: #eadce0;          /* soft blush hairline divider */
+
+      /* Accents */
+      --primary: #3d6b53;                  /* botanical sage green (5.9:1 on white) */
+      --primary-hover: #2f5541;
+      --on-primary: #ffffff;
+      --primary-container: #e6f0e6;
+      --on-primary-container: #224231;
+
+      --secondary: #9b405f;                /* dusty rose-berry (5.6:1 on white, 4.7:1 on pink mist) */
+      --secondary-hover: #82324d;
+      --on-secondary: #ffffff;
+      --tertiary: #d78ea5;                 /* pastel pink fill/mark (non-text) */
+      --sage-fill: #8bb499;                /* pastel sage fill/mark (non-text) */
+
+      /* Semantic */
+      --positive: #34684c;
+      --positive-bg: #e4f1e8;
+      --warning: #945d1f;
+      --warning-bg: #faefd9;
+      --error: #a43844;
+      --error-bg: #fbe7ea;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #3d6b53;                   /* sage green */
+      --data-2: #b85b7a;                   /* rose pink */
+      --data-3: #945d1f;                   /* warm amber */
+      --data-context: #d3ddd6;             /* context gridlines & reference band */
+
+      /* Typography */
+      --font-headline: 'Outfit', sans-serif;
+      --font-body: 'Hanken Grotesk', sans-serif;
+      --font-label: 'Outfit', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      --display-size: clamp(1.75rem, 1.35rem + 1.3vw, 2.35rem);
+      --headline-size: clamp(1.18rem, 1.08rem + 0.4vw, 1.4rem);
+      --subhead-size: clamp(1.02rem, 0.98rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.91rem + 0.12vw, 1rem);
+      --label-size: 0.78rem;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-control: 1px solid var(--outline);
+      --focus: var(--primary);
+      --elevation: none;
+      --thumb-shadow: 0 1px 3px rgba(34, 41, 37, 0.22);
+      --modal-backdrop: rgba(34, 41, 37, 0.42);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 140ms;
+      --dur-short: 240ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* Subtle botanical geometric backdrop accent (pure CSS hairlines, non-distracting) */
+    .page-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+    }
+
+    /* Top Header */
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+      margin-bottom: var(--space-lg);
+    }
+
+    .header-copy {
+      max-width: 64ch;
+    }
+
+    .header-kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .kicker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+    }
+
+    .kicker-pill.sage {
+      background-color: var(--surface-container);
+      color: var(--on-primary-container);
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .headline strong {
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .subtitle {
+      margin: var(--space-sm) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 60ch;
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-pink {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+      border-color: var(--outline-pink);
+    }
+
+    .btn-pink:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .btn-outline {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--surface-container);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-md);
+      font-size: 0.84rem;
+    }
+
+    /* Scenario Preset Strip */
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+    }
+
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .preset-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      margin-right: var(--space-xs);
+    }
+
+    .preset-chip {
+      min-height: 36px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .preset-chip:hover {
+      background-color: var(--surface-container-pink);
+      border-color: var(--outline-pink);
+      color: var(--secondary);
+    }
+
+    .preset-chip.active {
+      background-color: var(--surface-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    /* Main Asymmetric Two-Column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.95fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .workspace-grid > * {
+      min-width: 0;
+    }
+
+    /* Haven Hairline Panels */
+    .panel {
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--elevation);
+      padding: var(--space-lg);
+    }
+
+    .panel + .panel {
+      margin-top: var(--space-lg);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .panel-title-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .panel-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--rounded);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--surface-container);
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .panel-icon.pink {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+    }
+
+    .panel-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .panel-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+
+    .panel-tag.pink {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+    }
+
+    /* Form Controls Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md) var(--space-lg);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-group.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .field-hint {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .input-control,
+    .select-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background-color: var(--surface-container-low);
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: 0.94rem;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .select-control {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+
+    .input-control:hover,
+    .select-control:hover {
+      border-color: var(--primary);
+    }
+
+    .input-control:focus-visible,
+    .select-control:focus-visible {
+      border-color: var(--primary);
+    }
+
+    .input-control.is-invalid {
+      border-color: var(--error);
+      background-color: var(--error-bg);
+    }
+
+    .field-error {
+      font-size: 0.78rem;
+      color: var(--error);
+      min-height: 1.1em;
+    }
+
+    /* Slider + Number Pair */
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 82px;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .range-control {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: var(--rounded-full);
+      background: linear-gradient(90deg, var(--surface-container) 0%, var(--surface-container-pink) 100%);
+      border: 1px solid var(--outline-variant);
+      cursor: pointer;
+    }
+
+    .range-control::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: var(--rounded-full);
+      background-color: var(--primary);
+      border: 2.5px solid var(--surface-container-low);
+      box-shadow: var(--thumb-shadow);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .range-control.pink-thumb::-webkit-slider-thumb {
+      background-color: var(--secondary);
+    }
+
+    .range-control::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    .range-control::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: var(--rounded-full);
+      background-color: var(--primary);
+      border: 2.5px solid var(--surface-container-low);
+      cursor: pointer;
+    }
+
+    .range-control.pink-thumb::-moz-range-thumb {
+      background-color: var(--secondary);
+    }
+
+    .number-box {
+      min-height: 40px;
+      padding: 0 var(--space-sm);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      background-color: var(--background);
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+    }
+
+    /* Segmented Stress / Gender Controls */
+    .segmented-group {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+      background-color: var(--background);
+      padding: var(--space-xs);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+    }
+
+    .segmented-group.two-col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .segmented-btn {
+      min-height: 38px;
+      padding: 0 var(--space-sm);
+      border: 1px solid transparent;
+      border-radius: calc(var(--rounded) - 2px);
+      background-color: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .segmented-btn:hover {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+    }
+
+    .segmented-btn.active {
+      background-color: var(--surface-container-low);
+      color: var(--primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .segmented-btn.active[data-stress="High"],
+    .segmented-btn.active[data-stress="Very High"] {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    /* Output Column: Lead with the Score */
+    .score-hero-panel {
+      background: linear-gradient(155deg, var(--surface-container-low) 0%, var(--surface-container-pink) 52%, var(--surface-container) 100%);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .score-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .score-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    /* Gauge Container */
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--space-sm) 0 var(--space-md);
+    }
+
+    .gauge-svg {
+      width: 100%;
+      max-width: 280px;
+      height: auto;
+      overflow: visible;
+    }
+
+    .gauge-score-text {
+      font-family: var(--font-headline);
+      font-size: 2.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      fill: var(--on-surface);
+    }
+
+    .gauge-scale-text {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      fill: var(--on-surface-variant);
+    }
+
+    /* Status & Risk Grid */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .status-tile {
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .status-tile-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 3px var(--space-sm);
+      border-radius: var(--rounded-full);
+    }
+
+    .status-badge.sage {
+      background-color: var(--positive-bg);
+      color: var(--positive);
+    }
+
+    .status-badge.amber {
+      background-color: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .status-badge.rose {
+      background-color: var(--error-bg);
+      color: var(--error);
+    }
+
+    .score-summary-note {
+      margin: var(--space-md) 0 0;
+      font-size: 0.92rem;
+      color: var(--on-surface);
+      line-height: 1.5;
+    }
+
+    /* Factor Impact Bars */
+    .impact-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .impact-item {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr) 56px;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.86rem;
+    }
+
+    .impact-name {
+      font-weight: 500;
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .impact-track {
+      position: relative;
+      height: 10px;
+      background-color: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+
+    .impact-center-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background-color: var(--outline);
+    }
+
+    .impact-bar {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out), left var(--dur-short) var(--ease-out);
+    }
+
+    .impact-bar.pos {
+      background-color: var(--sage-fill);
+    }
+
+    .impact-bar.neg {
+      background-color: var(--tertiary);
+    }
+
+    .impact-val {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .impact-val.pos { color: var(--positive); }
+    .impact-val.neg { color: var(--secondary); }
+    .impact-val.neu { color: var(--on-surface-variant); }
+
+    /* Personalized Recommendations */
+    .rec-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .rec-card {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      border-left: 4px solid var(--primary);
+      background-color: var(--background);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .rec-card.pink-accent {
+      border-left-color: var(--secondary);
+      background-color: var(--surface-container-pink);
+    }
+
+    .rec-card.sage-accent {
+      border-left-color: var(--primary);
+      background-color: var(--surface-container);
+    }
+
+    .rec-title {
+      font-family: var(--font-headline);
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0 0 2px;
+    }
+
+    .rec-body {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Saved Snapshots Comparison Bar */
+    .snapshot-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .snapshot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-size: 0.85rem;
+    }
+
+    .snapshot-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .snapshot-name {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .snapshot-detail {
+      color: var(--on-surface-variant);
+      font-size: 0.78rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .snapshot-score {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .snapshot-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .icon-btn {
+      min-width: 34px;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background-color: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+    }
+
+    .empty-state {
+      padding: var(--space-md);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      text-align: center;
+      color: var(--on-surface-variant);
+      font-size: 0.86rem;
+    }
+
+    .inline-msg {
+      font-size: 0.82rem;
+      color: var(--primary);
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: var(--space-xl);
+      padding-top: var(--space-lg);
+      border-top: var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.84rem;
+    }
+
+    /* Modal Dialog for Model Accuracy & Comparison */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: var(--modal-backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      animation: modalFade var(--dur-short) var(--ease-out);
+    }
+
+    @keyframes modalFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .modal-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin: var(--space-md) 0 var(--space-lg);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+
+    .modal-tab {
+      min-height: 40px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .modal-tab:hover {
+      background-color: var(--surface-container-pink);
+      color: var(--secondary);
+    }
+
+    .modal-tab.active {
+      background-color: var(--surface-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .kpi-tile {
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background-color: var(--background);
+    }
+
+    .kpi-tile.sage {
+      background-color: var(--surface-container);
+    }
+
+    .kpi-tile.pink {
+      background-color: var(--surface-container-pink);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: 1.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 2px;
+    }
+
+    .kpi-caption {
+      font-size: 0.82rem;
+      color: var(--on-primary-container);
+    }
+
+    .kpi-tile.pink .kpi-caption {
+      color: var(--secondary);
+    }
+
+    .chart-box {
+      position: relative;
+      min-height: 270px;
+      padding: var(--space-md);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background-color: var(--surface-container-low);
+      margin-bottom: var(--space-lg);
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .comparison-table th,
+    .comparison-table td {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .comparison-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+
+    .comparison-table td.num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comparison-table tr.selected-row {
+      background-color: var(--surface-container);
+    }
+
+    /* Pipeline Grid in Tab 2 */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .pipeline-branch {
+      padding: var(--space-md);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+    }
+
+    .pipeline-branch h4 {
+      margin: 0 0 var(--space-xs);
+      font-family: var(--font-headline);
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .pipeline-branch.pink h4 {
+      color: var(--secondary);
+    }
+
+    .pipeline-branch p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+
+    .corr-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .corr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      font-size: 0.88rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell {
+        padding: var(--space-md);
+      }
+      .form-grid,
+      .kpi-strip,
+      .pipeline-grid,
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+      .segmented-group {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .impact-item {
+        grid-template-columns: 95px minmax(0, 1fr) 48px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-copy">
+        <div class="header-kicker-row">
+          <span class="kicker-pill sage">
+            <i data-lucide="sparkles" style="width:14px;height:14px;" aria-hidden="true"></i>
+            Wellbeing Estimator
+          </span>
+          <span class="kicker-pill">12 Lifestyle Features · 1–10 Scale</span>
+        </div>
+        <h1 class="headline">Student Social Media &amp; <strong>Mental Health Predictor</strong></h1>
+        <p class="subtitle">
+          Adjust daily screen habits, sleep, study load, and stress indicators to estimate a student’s mental health score, risk tier, and tailored lifestyle guidance.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-pink" id="open-model-modal-btn" onclick="openModelModal()">
+          <i data-lucide="bar-chart-3" style="width:16px;height:16px;" aria-hidden="true"></i>
+          Model Accuracy &amp; Comparison
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick Presets Bar -->
+    <section class="preset-bar" aria-label="Quick student lifestyle presets">
+      <div class="preset-group">
+        <span class="preset-label">Sample profiles:</span>
+        <button type="button" class="preset-chip active" data-preset="campus" onclick="applyPreset('campus', this)">Typical Campus Day</button>
+        <button type="button" class="preset-chip" data-preset="balanced" onclick="applyPreset('balanced', this)">Balanced Routine</button>
+        <button type="button" class="preset-chip" data-preset="crunch" onclick="applyPreset('crunch', this)">Exam Crunch</button>
+        <button type="button" class="preset-chip" data-preset="heavy" onclick="applyPreset('heavy', this)">Late-Night Scroller</button>
+      </div>
+      <div class="preset-group">
+        <button type="button" class="btn btn-outline btn-sm" onclick="resetToDefaults(this)">
+          <i data-lucide="rotate-ccw" style="width:14px;height:14px;" aria-hidden="true"></i>
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Predictor Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Interactive Input Form -->
+      <section aria-label="Student lifestyle input form">
+        <!-- Section 1: Social Media & Screen Habits -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-icon pink" aria-hidden="true">
+                <i data-lucide="smartphone" style="width:18px;height:18px;"></i>
+              </span>
+              <h2 class="panel-title">Social Media &amp; Screen Habits</h2>
+            </div>
+            <span class="panel-tag pink">Primary Drivers</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <label class="field-label" for="input-platform">Most Used Platform</label>
+              <select class="select-control" id="input-platform" onchange="onFormChange()">
+                <option value="Instagram">Instagram</option>
+                <option value="TikTok">TikTok</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Facebook">Facebook</option>
+                <option value="LinkedIn">LinkedIn</option>
+                <option value="Twitter">Twitter</option>
+                <option value="Snapchat">Snapchat</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="input-purpose">Purpose of Use</label>
+              <select class="select-control" id="input-purpose" onchange="onFormChange()">
+                <option value="Entertainment">Entertainment</option>
+                <option value="Education">Education</option>
+                <option value="Networking">Networking</option>
+                <option value="News">News</option>
+              </select>
+            </div>
+
+            <div class="field-group full-span">
+              <div class="field-label-row">
+                <label class="field-label" for="number-usage">Daily Usage Hours</label>
+                <span class="field-hint">0.0 – 16.0 hrs/day</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" class="range-control pink-thumb" id="slider-usage" min="0" max="16" step="0.1" value="3.8" oninput="syncUsageFromSlider(this.value)" aria-label="Daily Usage Hours slider">
+                <input type="number" class="number-box" id="number-usage" min="0" max="16" step="0.1" value="3.8" oninput="syncUsageFromNumber(this.value)">
+              </div>
+              <div class="field-error" id="err-usage" aria-live="polite"></div>
+            </div>
+
+            <div class="field-group full-span">
+              <div class="field-label-row">
+                <label class="field-label" for="number-unlocks">Daily Phone Unlocks</label>
+                <span class="field-hint">0 – 250 unlocks/day</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" class="range-control pink-thumb" id="slider-unlocks" min="0" max="250" step="1" value="55" oninput="syncUnlocksFromSlider(this.value)" aria-label="Daily Phone Unlocks slider">
+                <input type="number" class="number-box" id="number-unlocks" min="0" max="250" step="1" value="55" oninput="syncUnlocksFromNumber(this.value)">
+              </div>
+              <div class="field-error" id="err-unlocks" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Rest, Study & Stress -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-icon" aria-hidden="true">
+                <i data-lucide="moon" style="width:18px;height:18px;"></i>
+              </span>
+              <h2 class="panel-title">Sleep, Study &amp; Physical Activity</h2>
+            </div>
+            <span class="panel-tag">Daily Balance</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group full-span">
+              <div class="field-label-row">
+                <label class="field-label" for="number-sleep">Sleep Hours per Night</label>
+                <span class="field-hint">0.0 – 14.0 hrs/night</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" class="range-control" id="slider-sleep" min="0" max="14" step="0.1" value="6.8" oninput="syncSleepFromSlider(this.value)" aria-label="Sleep Hours per Night slider">
+                <input type="number" class="number-box" id="number-sleep" min="0" max="14" step="0.1" value="6.8" oninput="syncSleepFromNumber(this.value)">
+              </div>
+              <div class="field-error" id="err-sleep" aria-live="polite"></div>
+            </div>
+
+            <div class="field-group full-span">
+              <div class="field-label-row">
+                <label class="field-label" for="number-study">Study Hours per Day</label>
+                <span class="field-hint">0.0 – 14.0 hrs/day (log-scaled)</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" class="range-control" id="slider-study" min="0" max="14" step="0.1" value="3.0" oninput="syncStudyFromSlider(this.value)" aria-label="Study Hours per Day slider">
+                <input type="number" class="number-box" id="number-study" min="0" max="14" step="0.1" value="3.0" oninput="syncStudyFromNumber(this.value)">
+              </div>
+              <div class="field-error" id="err-study" aria-live="polite"></div>
+            </div>
+
+            <div class="field-group full-span">
+              <div class="field-label-row">
+                <label class="field-label" for="number-physical">Physical Activity Hours</label>
+                <span class="field-hint">0.0 – 6.0 hrs/day</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" class="range-control" id="slider-physical" min="0" max="6" step="0.1" value="0.8" oninput="syncPhysicalFromSlider(this.value)" aria-label="Physical Activity Hours slider">
+                <input type="number" class="number-box" id="number-physical" min="0" max="6" step="0.1" value="0.8" oninput="syncPhysicalFromNumber(this.value)">
+              </div>
+              <div class="field-error" id="err-physical" aria-live="polite"></div>
+            </div>
+
+            <div class="field-group full-span">
+              <div class="field-label-row">
+                <span class="field-label" id="stress-group-label">Stress Level</span>
+                <span class="field-hint">Ordinal scale</span>
+              </div>
+              <div class="segmented-group" role="group" aria-labelledby="stress-group-label">
+                <button type="button" class="segmented-btn" data-stress="Low" onclick="setStress('Low')">Low</button>
+                <button type="button" class="segmented-btn active" data-stress="Medium" onclick="setStress('Medium')">Medium</button>
+                <button type="button" class="segmented-btn" data-stress="High" onclick="setStress('High')">High</button>
+                <button type="button" class="segmented-btn" data-stress="Very High" onclick="setStress('Very High')">Very High</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Student Demographics -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-icon pink" aria-hidden="true">
+                <i data-lucide="graduation-cap" style="width:18px;height:18px;"></i>
+              </span>
+              <h2 class="panel-title">Student Profile</h2>
+            </div>
+            <span class="panel-tag pink">Context Features</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="input-age">Age</label>
+                <span class="field-hint">10 – 100 yrs</span>
+              </div>
+              <input type="number" class="input-control" id="input-age" min="10" max="100" step="1" value="21" oninput="onAgeChange(this.value)">
+              <div class="field-error" id="err-age" aria-live="polite"></div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label" id="gender-group-label">Gender</span>
+              <div class="segmented-group two-col" role="group" aria-labelledby="gender-group-label">
+                <button type="button" class="segmented-btn active" data-gender="Female" onclick="setGender('Female')">Female</button>
+                <button type="button" class="segmented-btn" data-gender="Male" onclick="setGender('Male')">Male</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="input-academic">Academic Level</label>
+              <select class="select-control" id="input-academic" onchange="onFormChange()">
+                <option value="Undergraduate">Undergraduate</option>
+                <option value="Graduate">Graduate</option>
+                <option value="High School">High School</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="input-country">Country</label>
+              <select class="select-control" id="input-country" onchange="onFormChange()">
+                <option value="India">India</option>
+                <option value="United States">United States</option>
+                <option value="United Kingdom">United Kingdom</option>
+                <option value="Canada">Canada</option>
+                <option value="Australia">Australia</option>
+                <option value="Germany">Germany</option>
+                <option value="France">France</option>
+                <option value="Japan">Japan</option>
+                <option value="South Korea">South Korea</option>
+                <option value="Brazil">Brazil</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Prediction Results & Recommendations -->
+      <aside aria-label="Prediction results and recommendations">
+        <!-- Hero Score Card -->
+        <div class="score-hero-panel">
+          <div class="score-top-row">
+            <span class="score-kicker">Predicted Mental Health Score</span>
+            <span class="panel-tag" id="profile-summary-pill">Undergraduate · Instagram</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 260 155" role="img" aria-labelledby="gauge-aria-title">
+              <title id="gauge-aria-title">Predicted mental health score gauge on a 1 to 10 scale</title>
+              <defs>
+                <linearGradient id="sagePinkArc" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--tertiary)" />
+                  <stop offset="50%" stop-color="var(--warning)" />
+                  <stop offset="100%" stop-color="var(--primary)" />
+                </linearGradient>
+              </defs>
+              <!-- Background track arc (center 130,130 radius 98) -->
+              <path d="M 32 130 A 98 98 0 0 1 228 130" fill="none" stroke="var(--surface-container-low)" stroke-width="18" stroke-linecap="round" />
+              <path d="M 32 130 A 98 98 0 0 1 228 130" fill="none" stroke="var(--outline-variant)" stroke-width="18" stroke-linecap="round" stroke-opacity="0.55" />
+              <!-- Healthy target zone band (7.0 to 10.0) -->
+              <path d="M 179 44.9 A 98 98 0 0 1 228 130" fill="none" stroke="var(--sage-fill)" stroke-width="24" stroke-opacity="0.22" stroke-linecap="round" />
+              <!-- Active progress arc -->
+              <path id="gauge-active-arc" d="M 32 130 A 98 98 0 0 1 228 130" fill="none" stroke="url(#sagePinkArc)" stroke-width="18" stroke-linecap="round" stroke-dasharray="307.88" stroke-dashoffset="92" />
+              <!-- Indicator knob -->
+              <circle id="gauge-knob" cx="198" cy="60" r="8.5" fill="var(--surface-container-low)" stroke="var(--on-surface)" stroke-width="3" />
+
+              <!-- Scale ticks -->
+              <text x="22" y="148" class="gauge-scale-text">1.0</text>
+              <text x="121" y="21" class="gauge-scale-text">5.5</text>
+              <text x="216" y="148" class="gauge-scale-text">10.0</text>
+
+              <!-- Center numeral -->
+              <text x="130" y="114" text-anchor="middle" class="gauge-score-text" id="score-display">7.35</text>
+              <text x="130" y="135" text-anchor="middle" class="gauge-scale-text">out of 10.0</text>
+            </svg>
+          </div>
+
+          <div class="status-grid">
+            <div class="status-tile">
+              <div class="status-tile-label">Status Category</div>
+              <span class="status-badge sage" id="status-badge">Strong &amp; Steady</span>
+            </div>
+            <div class="status-tile">
+              <div class="status-tile-label">Risk Level</div>
+              <span class="status-badge sage" id="risk-badge">Low–Moderate Risk</span>
+            </div>
+          </div>
+
+          <p class="score-summary-note" id="score-summary-note">
+            Overall wellbeing sits in a healthy range, supported by moderate study structure and steady sleep.
+          </p>
+        </div>
+
+        <!-- Factor Impact Breakdown -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-icon" aria-hidden="true">
+                <i data-lucide="sliders-horizontal" style="width:18px;height:18px;"></i>
+              </span>
+              <h2 class="panel-title">Lifestyle Factor Impact</h2>
+            </div>
+            <span class="panel-tag">Score Delta</span>
+          </div>
+
+          <div class="impact-list" id="impact-list"></div>
+        </div>
+
+        <!-- Personalized Lifestyle Recommendations -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-icon pink" aria-hidden="true">
+                <i data-lucide="heart-handshake" style="width:18px;height:18px;"></i>
+              </span>
+              <h2 class="panel-title">Personalized Recommendations</h2>
+            </div>
+            <span class="panel-tag pink">Tailored</span>
+          </div>
+
+          <div class="rec-list" id="rec-list"></div>
+        </div>
+
+        <!-- Scenario Snapshots & Export -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="panel-icon" aria-hidden="true">
+                <i data-lucide="bookmark-check" style="width:18px;height:18px;"></i>
+              </span>
+              <h2 class="panel-title">Compare Saved Profiles</h2>
+            </div>
+            <div style="display:flex;gap:var(--space-xs);">
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentSnapshot()">Save</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportSummaryReport()">Export</button>
+            </div>
+          </div>
+
+          <div class="inline-msg" id="snapshot-feedback" aria-live="polite"></div>
+          <div class="snapshot-list" id="snapshot-list">
+            <div class="empty-state">Save a snapshot to compare how adjusting sleep or screen time shifts your predicted score.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <span>Based on the Student Social Media &amp; Mental Health Impact dataset (5,000 student records, 12 lifestyle features).</span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="openModelModal()">View Random Forest vs. Baseline Metrics</button>
+    </footer>
+  </div>
+
+  <!-- Separate Modal Dialog for Model Accuracy Breakdown & Comparison -->
+  <div class="modal-backdrop" id="model-modal" role="dialog" aria-modal="true" aria-labelledby="model-modal-title" onclick="handleModalBackdropClick(event)">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="kicker-pill sage" style="margin-bottom:var(--space-xs);">Model Evaluation &amp; Pipeline</span>
+          <h2 class="panel-title" id="model-modal-title">Model Accuracy Breakdown &amp; Comparison</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModelModal()" aria-label="Close model details modal">
+          <i data-lucide="x" style="width:16px;height:16px;" aria-hidden="true"></i>
+          Close
+        </button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" role="tab" aria-selected="true" id="tab-btn-comparison" onclick="switchModalTab('comparison')">Model Comparison</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" id="tab-btn-pipeline" onclick="switchModalTab('pipeline')">Preprocessing Pipeline &amp; Correlations</button>
+      </div>
+
+      <!-- Tab 1: Accuracy Breakdown & Model Comparison -->
+      <div class="tab-pane active" id="tab-pane-comparison" role="tabpanel" aria-labelledby="tab-btn-comparison">
+        <div class="kpi-strip">
+          <div class="kpi-tile sage">
+            <div class="kpi-label">Selected Model</div>
+            <div class="kpi-value">Random Forest</div>
+            <div class="kpi-caption">Captures non-linear lifestyle interactions</div>
+          </div>
+          <div class="kpi-tile sage">
+            <div class="kpi-label">Test R² Score</div>
+            <div class="kpi-value">0.88</div>
+            <div class="kpi-caption">+0.15 lift over Linear Regression baseline</div>
+          </div>
+          <div class="kpi-tile pink">
+            <div class="kpi-label">Test MAE</div>
+            <div class="kpi-value">0.34</div>
+            <div class="kpi-caption">Average prediction error on 1–10 scale</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="modelComparisonChart" aria-label="Bar chart comparing R squared and MAE across Linear Regression and Random Forest models"></canvas>
+        </div>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Model Architecture</th>
+              <th>Train R²</th>
+              <th>Test R²</th>
+              <th>Test MAE</th>
+              <th>Test RMSE</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Linear Regression (Baseline)</td>
+              <td class="num">0.72</td>
+              <td class="num">0.73</td>
+              <td class="num">0.53</td>
+              <td class="num">0.67</td>
+            </tr>
+            <tr class="selected-row">
+              <td><strong>Random Forest Regressor (Selected)</strong></td>
+              <td class="num"><strong>0.98</strong></td>
+              <td class="num"><strong>0.88</strong></td>
+              <td class="num"><strong>0.34</strong></td>
+              <td class="num"><strong>0.46</strong></td>
+            </tr>
+            <tr>
+              <td>Random Forest (RandomizedSearchCV Tuned)</td>
+              <td class="num">0.95</td>
+              <td class="num">0.86</td>
+              <td class="num">0.36</td>
+              <td class="num">0.48</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: Preprocessing Pipeline & EDA Correlations -->
+      <div class="tab-pane" id="tab-pane-pipeline" role="tabpanel" aria-labelledby="tab-btn-pipeline">
+        <p style="margin-top:0;color:var(--on-surface-variant);">
+          Built with Scikit-Learn’s <code>ColumnTransformer</code> inside a unified <code>Pipeline</code> so all transformations fit strictly on training data—preventing data leakage on unseen student profiles.
+        </p>
+
+        <div class="pipeline-grid">
+          <div class="pipeline-branch">
+            <h4>1. Skewed Numeric Branch</h4>
+            <p>Applies <code>np.log1p</code> + <code>StandardScaler</code> to <strong>Study Hours</strong> to normalize right-skewed distribution.</p>
+          </div>
+          <div class="pipeline-branch pink">
+            <h4>2. Plain Numeric Branch</h4>
+            <p>Applies <code>StandardScaler</code> to Age, Daily Usage Hours, Phone Unlocks, Physical Activity (clipped &ge; 0), and Sleep Hours.</p>
+          </div>
+          <div class="pipeline-branch pink">
+            <h4>3. Ordinal Branch</h4>
+            <p>Preserves natural rank order on <strong>Stress Level</strong> (<code>Low</code> &rarr; <code>Medium</code> &rarr; <code>High</code> &rarr; <code>Very High</code>).</p>
+          </div>
+          <div class="pipeline-branch">
+            <h4>4. One-Hot Categorical Branch</h4>
+            <p>Encodes Gender, Academic Level, Most Used Platform, Purpose of Use, and Top-10 Grouped Country safely with <code>handle_unknown='ignore'</code>.</p>
+          </div>
+        </div>
+
+        <h3 style="font-family:var(--font-headline);font-size:1.05rem;font-weight:600;margin:0 0 var(--space-sm);">Key Dataset Correlations with Mental Health Score</h3>
+        <div class="corr-list">
+          <div class="corr-row">
+            <span><strong>Avg. Daily Social Media Usage</strong></span>
+            <span class="status-badge rose">r = &minus;0.82 (Strong Negative)</span>
+          </div>
+          <div class="corr-row">
+            <span><strong>Sleep Hours per Night</strong></span>
+            <span class="status-badge sage">r = +0.77 (Strong Positive)</span>
+          </div>
+          <div class="corr-row">
+            <span><strong>Physical Activity &amp; Lower Stress</strong></span>
+            <span class="status-badge sage">Positive Wellbeing Lift</span>
+          </div>
+          <div class="corr-row">
+            <span><strong>Student Age</strong></span>
+            <span class="status-badge amber">r = +0.10 (Minimal Direct Effect)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const DEFAULT_STATE = {
+      platform: 'Instagram',
+      purpose: 'Entertainment',
+      usageHours: 3.8,
+      dailyUnlocks: 55,
+      sleepHours: 6.8,
+      studyHours: 3.0,
+      physicalHours: 0.8,
+      stressLevel: 'Medium',
+      age: 21,
+      gender: 'Female',
+      academicLevel: 'Undergraduate',
+      country: 'India'
+    };
+
+    const PRESETS = {
+      campus: {
+        platform: 'Instagram',
+        purpose: 'Entertainment',
+        usageHours: 3.8,
+        dailyUnlocks: 55,
+        sleepHours: 6.8,
+        studyHours: 3.0,
+        physicalHours: 0.8,
+        stressLevel: 'Medium',
+        age: 21,
+        gender: 'Female',
+        academicLevel: 'Undergraduate',
+        country: 'India'
+      },
+      balanced: {
+        platform: 'YouTube',
+        purpose: 'Education',
+        usageHours: 2.0,
+        dailyUnlocks: 28,
+        sleepHours: 8.0,
+        studyHours: 3.5,
+        physicalHours: 1.2,
+        stressLevel: 'Low',
+        age: 22,
+        gender: 'Male',
+        academicLevel: 'Graduate',
+        country: 'India'
+      },
+      crunch: {
+        platform: 'YouTube',
+        purpose: 'Education',
+        usageHours: 4.5,
+        dailyUnlocks: 78,
+        sleepHours: 5.2,
+        studyHours: 7.5,
+        physicalHours: 0.3,
+        stressLevel: 'High',
+        age: 20,
+        gender: 'Female',
+        academicLevel: 'Undergraduate',
+        country: 'United States'
+      },
+      heavy: {
+        platform: 'TikTok',
+        purpose: 'Entertainment',
+        usageHours: 7.5,
+        dailyUnlocks: 130,
+        sleepHours: 4.8,
+        studyHours: 1.5,
+        physicalHours: 0.0,
+        stressLevel: 'Very High',
+        age: 18,
+        gender: 'Male',
+        academicLevel: 'High School',
+        country: 'United Kingdom'
+      }
+    };
+
+    let appState = Object.assign({}, DEFAULT_STATE);
+    let activePresetKey = 'campus';
+    let savedSnapshots = [];
+    let modelChartInstance = null;
+
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function computePrediction(inp) {
+      const age = Math.min(100, Math.max(10, Number(inp.age) || 21));
+      const usage = Math.min(16, Math.max(0, Number(inp.usageHours) || 0));
+      const unlocks = Math.min(250, Math.max(0, Number(inp.dailyUnlocks) || 0));
+      const study = Math.min(16, Math.max(0, Number(inp.studyHours) || 0));
+      const physical = Math.min(10, Math.max(0, Number(inp.physicalHours) || 0));
+      const sleep = Math.min(24, Math.max(0, Number(inp.sleepHours) || 0));
+
+      const base = 7.55;
+
+      let usageImpact = 0;
+      if (usage <= 2.0) {
+        usageImpact = 0.75 + (2.0 - usage) * 0.30;
+      } else if (usage <= 5.0) {
+        usageImpact = 0.75 - (usage - 2.0) * 0.467;
+      } else {
+        usageImpact = -0.65 - (usage - 5.0) * 0.45;
+      }
+
+      let sleepImpact = 0;
+      if (sleep < 7.0) {
+        sleepImpact = (sleep - 7.0) * 0.48;
+      } else if (sleep <= 9.0) {
+        sleepImpact = (sleep - 7.0) * 0.35;
+      } else {
+        sleepImpact = 0.70 - (sleep - 9.0) * 0.08;
+      }
+
+      const stressMap = {
+        Low: 0.55,
+        Medium: 0.0,
+        High: -0.78,
+        'Very High': -1.45
+      };
+      const stressImpact = stressMap[inp.stressLevel] !== undefined ? stressMap[inp.stressLevel] : 0;
+
+      const physicalImpact = Math.min(0.65, Math.sqrt(physical) * 0.36) - 0.12;
+      const studyImpact = (Math.log1p(study) - 1.1) * 0.18 - (study > 8.5 ? (study - 8.5) * 0.12 : 0);
+      const unlocksImpact = Math.max(-0.45, Math.min(0.18, (35 - unlocks) * 0.004));
+
+      const purposeMap = {
+        Education: 0.15,
+        Networking: 0.04,
+        News: -0.04,
+        Entertainment: -0.12
+      };
+      const platformMap = {
+        LinkedIn: 0.08,
+        YouTube: 0.05,
+        Facebook: -0.02,
+        Twitter: -0.04,
+        Instagram: -0.05,
+        Snapchat: -0.06,
+        TikTok: -0.10
+      };
+      const contextImpact =
+        (purposeMap[inp.purpose] || 0) +
+        (platformMap[inp.platform] || 0) +
+        (age - 21) * 0.01;
+
+      const raw =
+        base +
+        usageImpact +
+        sleepImpact +
+        stressImpact +
+        physicalImpact +
+        studyImpact +
+        unlocksImpact +
+        contextImpact;
+
+      const score = Math.min(10.0, Math.max(1.0, Math.round(raw * 100) / 100));
+
+      return {
+        score,
+        impacts: [
+          { label: `Daily Screen Time`, value: usageImpact },
+          { label: `Sleep Duration`, value: sleepImpact },
+          { label: `Stress Level`, value: stressImpact },
+          { label: `Physical Activity`, value: physicalImpact },
+          { label: `Phone Unlocks`, value: unlocksImpact },
+          { label: `Study & Context`, value: studyImpact + contextImpact }
+        ]
+      };
+    }
+
+    function classifyScore(score) {
+      if (score >= 8.0) {
+        return {
+          status: `Thriving & Balanced`,
+          risk: `Low Risk`,
+          badgeClass: `sage`,
+          summary: `Daily routines show strong alignment between restful sleep, manageable screen time, and low emotional strain.`
+        };
+      }
+      if (score >= 6.5) {
+        return {
+          status: `Strong & Steady`,
+          risk: `Low–Moderate Risk`,
+          badgeClass: `sage`,
+          summary: `Overall wellbeing sits in a healthy range. Small gains in sleep consistency or lower scroll time can push this higher.`
+        };
+      }
+      if (score >= 4.5) {
+        return {
+          status: `Moderate Strain`,
+          risk: `Elevated Risk`,
+          badgeClass: `amber`,
+          summary: `Screen exposure, sleep debt, or rising stress is creating noticeable drag on daily mental wellbeing.`
+        };
+      }
+      return {
+        status: `High Vulnerability`,
+        risk: `High Risk`,
+        badgeClass: `rose`,
+        summary: `Heavy social media usage combined with sleep loss and high stress places wellbeing in a high-risk zone.`
+      };
+    }
+
+    function buildRecommendations(inp, score) {
+      const recs = [];
+
+      if (inp.usageHours > 4.0) {
+        recs.push({
+          tone: `pink-accent`,
+          title: `Trim daily social media toward 2.5–3.5 hours`,
+          body: `At ${inp.usageHours.toFixed(1)} hrs/day on ${inp.platform}, screen time is the strongest downward pull (dataset correlation r = −0.82). Try an app timer after evening study blocks.`
+        });
+      } else if (inp.usageHours <= 2.5) {
+        recs.push({
+          tone: `sage-accent`,
+          title: `Healthy digital boundary maintained`,
+          body: `Keeping ${inp.platform} usage at ${inp.usageHours.toFixed(1)} hrs/day preserves high mental bandwidth and minimizes passive scroll fatigue.`
+        });
+      }
+
+      if (inp.sleepHours < 7.0) {
+        const deficit = (7.5 - inp.sleepHours).toFixed(1);
+        recs.push({
+          tone: `pink-accent`,
+          title: `Recover ~${deficit} hours of nightly sleep`,
+          body: `Sleep is the strongest positive lever (r = +0.77). Moving from ${inp.sleepHours.toFixed(1)} hrs toward 7.5–8.0 hrs measurably lifts predicted wellbeing.`
+        });
+      } else {
+        recs.push({
+          tone: `sage-accent`,
+          title: `Restorative sleep window on track`,
+          body: `Averaging ${inp.sleepHours.toFixed(1)} hrs/night keeps emotional regulation and next-day focus resilient.`
+        });
+      }
+
+      if (inp.stressLevel === 'High' || inp.stressLevel === 'Very High') {
+        recs.push({
+          tone: `pink-accent`,
+          title: `Decompress ${inp.stressLevel.toLowerCase()} stress load`,
+          body: `High perceived stress significantly depresses scores even when study hours are solid. Add 20-minute screen-free breaks and deliberate wind-down routines.`
+        });
+      }
+
+      if (inp.physicalHours < 0.75) {
+        recs.push({
+          tone: `pink-accent`,
+          title: `Add 30–45 minutes of daily movement`,
+          body: `Increasing physical activity from ${inp.physicalHours.toFixed(1)} hrs toward 1.0 hr/day delivers an immediate mood buffer against academic and digital strain.`
+        });
+      } else if (recs.length < 3) {
+        recs.push({
+          tone: `sage-accent`,
+          title: `Active movement habit supporting mood`,
+          body: `${inp.physicalHours.toFixed(1)} hrs/day of physical activity offsets sedentary study hours and stabilizes stress response.`
+        });
+      }
+
+      if (inp.dailyUnlocks > 75 && recs.length < 4) {
+        recs.push({
+          tone: `pink-accent`,
+          title: `Batch notifications to cut ${inp.dailyUnlocks} daily unlocks`,
+          body: `Frequent micro-checking fragments attention. Silencing non-essential alerts during ${inp.studyHours.toFixed(1)} hrs of study reduces cognitive friction.`
+        });
+      } else if (inp.purpose === 'Entertainment' && inp.usageHours >= 3.5 && recs.length < 4) {
+        recs.push({
+          tone: `pink-accent`,
+          title: `Shift screen intent from passive feeds to active learning`,
+          body: `Entertainment-heavy scrolling at ${inp.usageHours.toFixed(1)} hrs/day weighs down scores more than educational or purposeful networking use.`
+        });
+      }
+
+      if (recs.length < 3 && score >= 8.0) {
+        recs.push({
+          tone: `sage-accent`,
+          title: `Sustainable study-to-rest ratio`,
+          body: `Your ${inp.studyHours.toFixed(1)} hrs of daily study pairs cleanly with adequate rest without triggering burnout indicators.`
+        });
+      }
+
+      return recs.slice(0, 4);
+    }
+
+    function updateGauge(score) {
+      const pct = Math.min(1, Math.max(0, (score - 1.0) / 9.0));
+      const totalLen = 307.88;
+      const offset = totalLen * (1 - pct);
+
+      const arc = document.getElementById('gauge-active-arc');
+      if (arc) {
+        arc.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      }
+
+      const angle = Math.PI * (1 - pct);
+      const cx = 130 + 98 * Math.cos(angle);
+      const cy = 130 - 98 * Math.sin(angle);
+      const knob = document.getElementById('gauge-knob');
+      if (knob) {
+        knob.setAttribute('cx', cx.toFixed(1));
+        knob.setAttribute('cy', cy.toFixed(1));
+      }
+
+      const scoreText = document.getElementById('score-display');
+      if (scoreText) {
+        scoreText.textContent = score.toFixed(2);
+      }
+    }
+
+    function renderPredictionUI() {
+      const result = computePrediction(appState);
+      const cls = classifyScore(result.score);
+
+      updateGauge(result.score);
+
+      const pill = document.getElementById('profile-summary-pill');
+      if (pill) {
+        pill.textContent = `${appState.academicLevel} · ${appState.platform}`;
+      }
+
+      const statusBadge = document.getElementById('status-badge');
+      if (statusBadge) {
+        statusBadge.textContent = cls.status;
+        statusBadge.className = `status-badge ${cls.badgeClass}`;
+      }
+
+      const riskBadge = document.getElementById('risk-badge');
+      if (riskBadge) {
+        riskBadge.textContent = cls.risk;
+        riskBadge.className = `status-badge ${cls.badgeClass}`;
+      }
+
+      const noteEl = document.getElementById('score-summary-note');
+      if (noteEl) {
+        noteEl.textContent = cls.summary;
+      }
+
+      const impactList = document.getElementById('impact-list');
+      if (impactList) {
+        const maxMag = 1.65;
+        impactList.innerHTML = result.impacts.map((item) => {
+          const val = item.value;
+          const absPct = Math.min(48, (Math.abs(val) / maxMag) * 48);
+          const isPos = val >= 0.03;
+          const isNeg = val <= -0.03;
+          const barClass = isPos ? 'pos' : 'neg';
+          const leftPct = val >= 0 ? 50 : 50 - absPct;
+          const sign = val > 0 ? '+' : '';
+          const valClass = isPos ? 'pos' : isNeg ? 'neg' : 'neu';
+          return `
+            <div class="impact-item">
+              <span class="impact-name">${item.label}</span>
+              <div class="impact-track" aria-hidden="true">
+                <div class="impact-center-line"></div>
+                <div class="impact-bar ${barClass}" style="left:${leftPct.toFixed(1)}%;width:${absPct.toFixed(1)}%;"></div>
+              </div>
+              <span class="impact-val ${valClass}">${sign}${val.toFixed(2)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const recList = document.getElementById('rec-list');
+      if (recList) {
+        const recs = buildRecommendations(appState, result.score);
+        recList.innerHTML = recs.map((r) => `
+          <div class="rec-card ${r.tone}">
+            <h3 class="rec-title">${r.title}</h3>
+            <p class="rec-body">${r.body}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function syncControlsFromState() {
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+
+      setVal('input-platform', appState.platform);
+      setVal('input-purpose', appState.purpose);
+      setVal('slider-usage', appState.usageHours);
+      setVal('number-usage', appState.usageHours);
+      setVal('slider-unlocks', appState.dailyUnlocks);
+      setVal('number-unlocks', appState.dailyUnlocks);
+      setVal('slider-sleep', appState.sleepHours);
+      setVal('number-sleep', appState.sleepHours);
+      setVal('slider-study', appState.studyHours);
+      setVal('number-study', appState.studyHours);
+      setVal('slider-physical', appState.physicalHours);
+      setVal('number-physical', appState.physicalHours);
+      setVal('input-age', appState.age);
+      setVal('input-academic', appState.academicLevel);
+      setVal('input-country', appState.country);
+
+      document.querySelectorAll('[data-stress]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.stress === appState.stressLevel);
+      });
+      document.querySelectorAll('[data-gender]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.gender === appState.gender);
+      });
+      document.querySelectorAll('.preset-chip').forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.preset === activePresetKey);
+      });
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({
+            form: appState,
+            activePresetKey: activePresetKey,
+            savedSnapshots: savedSnapshots
+          });
+        } catch (e) {
+          // Ignore persistence errors silently in local view
+        }
+      }
+    }
+
+    function clearPresetActive() {
+      activePresetKey = '';
+      document.querySelectorAll('.preset-chip').forEach((c) => c.classList.remove('active'));
+    }
+
+    function validateRangeField(num, min, max, errId, inputId, label) {
+      const errEl = document.getElementById(errId);
+      const inpEl = document.getElementById(inputId);
+      if (Number.isNaN(num) || num < min || num > max) {
+        if (errEl) errEl.textContent = `${label} must stay between ${min} and ${max}.`;
+        if (inpEl) inpEl.classList.add('is-invalid');
+        return false;
+      }
+      if (errEl) errEl.textContent = '';
+      if (inpEl) inpEl.classList.remove('is-invalid');
+      return true;
+    }
+
+    /* Dedicated dual-input slider/number handlers */
+    function syncUsageFromSlider(val) {
+      const num = parseFloat(val);
+      const box = document.getElementById('number-usage');
+      if (box) box.value = num;
+      appState.usageHours = num;
+      validateRangeField(num, 0, 16, 'err-usage', 'number-usage', 'Daily usage');
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function syncUsageFromNumber(val) {
+      const num = parseFloat(val);
+      if (validateRangeField(num, 0, 16, 'err-usage', 'number-usage', 'Daily usage')) {
+        const slider = document.getElementById('slider-usage');
+        if (slider) slider.value = num;
+        appState.usageHours = num;
+        clearPresetActive();
+        renderPredictionUI();
+        persistState();
+      }
+    }
+
+    function syncUnlocksFromSlider(val) {
+      const num = parseInt(val, 10);
+      const box = document.getElementById('number-unlocks');
+      if (box) box.value = num;
+      appState.dailyUnlocks = num;
+      validateRangeField(num, 0, 250, 'err-unlocks', 'number-unlocks', 'Daily unlocks');
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function syncUnlocksFromNumber(val) {
+      const num = parseInt(val, 10);
+      if (validateRangeField(num, 0, 250, 'err-unlocks', 'number-unlocks', 'Daily unlocks')) {
+        const slider = document.getElementById('slider-unlocks');
+        if (slider) slider.value = num;
+        appState.dailyUnlocks = num;
+        clearPresetActive();
+        renderPredictionUI();
+        persistState();
+      }
+    }
+
+    function syncSleepFromSlider(val) {
+      const num = parseFloat(val);
+      const box = document.getElementById('number-sleep');
+      if (box) box.value = num;
+      appState.sleepHours = num;
+      validateRangeField(num, 0, 14, 'err-sleep', 'number-sleep', 'Sleep hours');
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function syncSleepFromNumber(val) {
+      const num = parseFloat(val);
+      if (validateRangeField(num, 0, 14, 'err-sleep', 'number-sleep', 'Sleep hours')) {
+        const slider = document.getElementById('slider-sleep');
+        if (slider) slider.value = num;
+        appState.sleepHours = num;
+        clearPresetActive();
+        renderPredictionUI();
+        persistState();
+      }
+    }
+
+    function syncStudyFromSlider(val) {
+      const num = parseFloat(val);
+      const box = document.getElementById('number-study');
+      if (box) box.value = num;
+      appState.studyHours = num;
+      validateRangeField(num, 0, 14, 'err-study', 'number-study', 'Study hours');
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function syncStudyFromNumber(val) {
+      const num = parseFloat(val);
+      if (validateRangeField(num, 0, 14, 'err-study', 'number-study', 'Study hours')) {
+        const slider = document.getElementById('slider-study');
+        if (slider) slider.value = num;
+        appState.studyHours = num;
+        clearPresetActive();
+        renderPredictionUI();
+        persistState();
+      }
+    }
+
+    function syncPhysicalFromSlider(val) {
+      const num = parseFloat(val);
+      const box = document.getElementById('number-physical');
+      if (box) box.value = num;
+      appState.physicalHours = num;
+      validateRangeField(num, 0, 6, 'err-physical', 'number-physical', 'Physical activity');
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function syncPhysicalFromNumber(val) {
+      const num = parseFloat(val);
+      if (validateRangeField(num, 0, 6, 'err-physical', 'number-physical', 'Physical activity')) {
+        const slider = document.getElementById('slider-physical');
+        if (slider) slider.value = num;
+        appState.physicalHours = num;
+        clearPresetActive();
+        renderPredictionUI();
+        persistState();
+      }
+    }
+
+    function onAgeChange(val) {
+      const num = parseInt(val, 10);
+      if (validateRangeField(num, 10, 100, 'err-age', 'input-age', 'Age')) {
+        appState.age = num;
+        clearPresetActive();
+        renderPredictionUI();
+        persistState();
+      }
+    }
+
+    function onFormChange() {
+      const plat = document.getElementById('input-platform');
+      const purp = document.getElementById('input-purpose');
+      const acad = document.getElementById('input-academic');
+      const ctry = document.getElementById('input-country');
+
+      if (plat) appState.platform = plat.value;
+      if (purp) appState.purpose = purp.value;
+      if (acad) appState.academicLevel = acad.value;
+      if (ctry) appState.country = ctry.value;
+
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function setStress(level) {
+      appState.stressLevel = level;
+      document.querySelectorAll('[data-stress]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.stress === level);
+      });
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function setGender(gender) {
+      appState.gender = gender;
+      document.querySelectorAll('[data-gender]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.gender === gender);
+      });
+      clearPresetActive();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function applyPreset(key, btnEl) {
+      const preset = PRESETS[key];
+      if (!preset) return;
+      appState = Object.assign({}, preset);
+      activePresetKey = key;
+      clearValidationErrors();
+      syncControlsFromState();
+      if (btnEl) btnEl.classList.add('active');
+      renderPredictionUI();
+      persistState();
+    }
+
+    function clearValidationErrors() {
+      ['err-usage', 'err-unlocks', 'err-sleep', 'err-study', 'err-physical', 'err-age'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+      });
+      ['number-usage', 'number-unlocks', 'number-sleep', 'number-study', 'number-physical', 'input-age'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-invalid');
+      });
+    }
+
+    function resetToDefaults(btn) {
+      appState = Object.assign({}, DEFAULT_STATE);
+      activePresetKey = 'campus';
+      clearValidationErrors();
+      syncControlsFromState();
+      renderPredictionUI();
+      persistState();
+      if (btn) {
+        const orig = btn.innerHTML;
+        btn.textContent = 'Reset complete';
+        setTimeout(() => {
+          btn.innerHTML = orig;
+          if (window.lucide) window.lucide.createIcons();
+        }, 1200);
+      }
+    }
+
+    function renderSnapshots() {
+      const container = document.getElementById('snapshot-list');
+      if (!container) return;
+
+      if (!savedSnapshots.length) {
+        container.innerHTML = `<div class="empty-state">Save a snapshot to compare how adjusting sleep or screen time shifts your predicted score.</div>`;
+        return;
+      }
+
+      container.innerHTML = savedSnapshots.map((snap, idx) => `
+        <div class="snapshot-row">
+          <div class="snapshot-meta">
+            <span class="snapshot-name">${snap.label}</span>
+            <span class="snapshot-detail">${snap.summary}</span>
+          </div>
+          <div class="snapshot-actions">
+            <span class="snapshot-score">${snap.score.toFixed(2)}</span>
+            <button type="button" class="icon-btn" onclick="loadSnapshot(${idx})" title="Load this profile" aria-label="Load snapshot ${snap.label}">
+              <i data-lucide="arrow-up-left" style="width:14px;height:14px;" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="icon-btn" onclick="deleteSnapshot(${idx})" title="Remove snapshot" aria-label="Remove snapshot ${snap.label}">
+              <i data-lucide="trash-2" style="width:14px;height:14px;" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function saveCurrentSnapshot() {
+      const res = computePrediction(appState);
+      const cls = classifyScore(res.score);
+      const label = `${appState.platform} · ${appState.stressLevel} Stress`;
+      const summary = `${appState.usageHours.toFixed(1)}h usage · ${appState.sleepHours.toFixed(1)}h sleep · ${cls.status}`;
+
+      savedSnapshots.unshift({
+        label,
+        summary,
+        score: res.score,
+        state: Object.assign({}, appState)
+      });
+
+      if (savedSnapshots.length > 4) {
+        savedSnapshots = savedSnapshots.slice(0, 4);
+      }
+
+      const msg = document.getElementById('snapshot-feedback');
+      if (msg) {
+        msg.textContent = `Saved "${label}" (${res.score.toFixed(2)}/10).`;
+        setTimeout(() => { msg.textContent = ''; }, 2400);
+      }
+
+      renderSnapshots();
+      persistState();
+    }
+
+    function loadSnapshot(index) {
+      const snap = savedSnapshots[index];
+      if (!snap || !snap.state) return;
+      appState = Object.assign({}, snap.state);
+      clearPresetActive();
+      clearValidationErrors();
+      syncControlsFromState();
+      renderPredictionUI();
+      persistState();
+    }
+
+    function deleteSnapshot(index) {
+      savedSnapshots.splice(index, 1);
+      renderSnapshots();
+      persistState();
+    }
+
+    function exportSummaryReport() {
+      const res = computePrediction(appState);
+      const cls = classifyScore(res.score);
+      const recs = buildRecommendations(appState, res.score);
+
+      const report = [
+        `STUDENT SOCIAL MEDIA & MENTAL HEALTH SCORE REPORT`,
+        `==================================================`,
+        `Predicted Mental Health Score : ${res.score.toFixed(2)} / 10.00`,
+        `Status Category               : ${cls.status}`,
+        `Risk Level                    : ${cls.risk}`,
+        ``,
+        `INPUT PROFILE`,
+        `- Age / Gender       : ${appState.age} / ${appState.gender}`,
+        `- Academic / Country : ${appState.academicLevel} / ${appState.country}`,
+        `- Platform / Purpose : ${appState.platform} / ${appState.purpose}`,
+        `- Daily Usage Hours  : ${appState.usageHours.toFixed(1)} hrs`,
+        `- Daily Phone Unlocks: ${appState.dailyUnlocks}`,
+        `- Sleep Hours/Night  : ${appState.sleepHours.toFixed(1)} hrs`,
+        `- Study Hours/Day    : ${appState.studyHours.toFixed(1)} hrs`,
+        `- Physical Activity  : ${appState.physicalHours.toFixed(1)} hrs`,
+        `- Stress Level       : ${appState.stressLevel}`,
+        ``,
+        `PERSONALIZED RECOMMENDATIONS`,
+        ...recs.map((r, i) => `${i + 1}. ${r.title}: ${r.body}`)
+      ].join('\n');
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: report,
+          contentType: 'text/plain',
+          encoding: 'UTF-8',
+          filename: 'mental-health-score-report.txt'
+        });
+      }
+      const msg = document.getElementById('snapshot-feedback');
+      if (msg) {
+        msg.textContent = `Report prepared for download.`;
+        setTimeout(() => { msg.textContent = ''; }, 2400);
+      }
+    }
+
+    /* Model Accuracy & Comparison Modal */
+    function openModelModal() {
+      const modal = document.getElementById('model-modal');
+      if (!modal) return;
+      modal.classList.add('open');
+      renderModelComparisonChart();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeModelModal() {
+      const modal = document.getElementById('model-modal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function handleModalBackdropClick(evt) {
+      const modal = document.getElementById('model-modal');
+      if (evt.target === modal) {
+        closeModelModal();
+      }
+    }
+
+    function switchModalTab(tabKey) {
+      const tabs = ['comparison', 'pipeline'];
+      tabs.forEach((key) => {
+        const btn = document.getElementById(`tab-btn-${key}`);
+        const pane = document.getElementById(`tab-pane-${key}`);
+        const active = key === tabKey;
+        if (btn) {
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        if (pane) {
+          pane.classList.toggle('active', active);
+        }
+      });
+
+      if (tabKey === 'comparison') {
+        renderModelComparisonChart();
+      }
+    }
+
+    function renderModelComparisonChart() {
+      const canvas = document.getElementById('modelComparisonChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      if (modelChartInstance) {
+        modelChartInstance.destroy();
+      }
+
+      const sageColor = getCssToken('--data-1');
+      const pinkColor = getCssToken('--data-2');
+      const inkColor = getCssToken('--on-surface');
+      const mutedInk = getCssToken('--on-surface-variant');
+      const gridColor = getCssToken('--outline-variant');
+
+      modelChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Linear Regression (Baseline)', 'Random Forest (Selected)', 'Random Forest (Tuned)'],
+          datasets: [
+            {
+              label: 'Test R² Score (higher is better)',
+              data: [0.73, 0.88, 0.86],
+              backgroundColor: sageColor,
+              borderRadius: 4,
+              barPercentage: 0.65
+            },
+            {
+              label: 'Test MAE (lower is better)',
+              data: [0.53, 0.34, 0.36],
+              backgroundColor: pinkColor,
+              borderRadius: 4,
+              barPercentage: 0.65
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: inkColor,
+                font: { family: 'Outfit', size: 12, weight: '500' },
+                usePointStyle: true,
+                pointStyle: 'circle'
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: mutedInk, font: { family: 'Outfit', size: 12 } }
+            },
+            y: {
+              beginAtZero: true,
+              max: 1.0,
+              grid: { color: gridColor },
+              ticks: { color: mutedInk, font: { family: 'IBM Plex Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function(evt) {
+      if (evt.key === 'Escape') {
+        closeModelModal();
+      }
+    });
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.form) {
+            appState = Object.assign({}, DEFAULT_STATE, saved.form);
+            activePresetKey = saved.activePresetKey || '';
+          }
+          if (saved && Array.isArray(saved.savedSnapshots)) {
+            savedSnapshots = saved.savedSnapshots;
+          }
+        } catch (e) {
+          // Proceed with defaults
+        }
+      }
+
+      syncControlsFromState();
+      renderPredictionUI();
+      renderSnapshots();
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
